@@ -2102,6 +2102,17 @@
       renderGenRankList();
     }
 
+    // Merapikan urutan ranking target menjadi 1..N tanpa mengubah urutan relatif siswa
+    function normalizeGenRanks(silent) {
+      if (!genState.rankMap) genState.rankMap = {};
+      const ordered = [...getActiveStudents()].sort((a, b) =>
+        ((genState.rankMap[a.id] || 999) - (genState.rankMap[b.id] || 999)) || a.name.localeCompare(b.name, 'id'));
+      ordered.forEach((st, i) => { genState.rankMap[st.id] = i + 1; });
+      genState.preview = null;
+      renderGenRankList();
+      if (!silent) showToast(`Urutan ranking dirapikan (1 s.d. ${ordered.length}).`);
+    }
+
     function setGenRanksFromLeger() {
       const leger = calcLegerData();
       const sorted = [...leger.studentRows].sort((a, b) => (a.rank || 999) - (b.rank || 999) || a.absen - b.absen);
