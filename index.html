@@ -437,12 +437,9 @@
               </select>
 
               <div class="inline-flex items-center gap-1.5 ml-1 px-2 py-1 t-surface-2">
-                <label for="mapel-kktp-input" class="text-xs font-bold t-text-muted">KKTP:</label>
-                <input id="mapel-kktp-input" type="number" min="1" max="100" value="75" disabled onfocus="this.select()" class="t-input w-16 px-2 py-1 text-xs font-extrabold text-center tabular-nums disabled:opacity-70" title="KKTP mapel aktif (1-100)" />
-                <button type="button" id="btn-kktp-mapel-edit" onclick="toggleMapelKKTPEdit(true)" class="t-btn-soft px-2 py-1 text-[11px] font-bold whitespace-nowrap">✏️ Edit</button>
-                <button type="button" id="btn-kktp-mapel-save" onclick="toggleMapelKKTPEdit(false, true)" class="t-btn-primary px-2 py-1 text-[11px] font-bold whitespace-nowrap hidden">💾 Simpan</button>
-                <button type="button" id="btn-kktp-mapel-cancel" onclick="toggleMapelKKTPEdit(false, false)" class="t-btn-soft px-2 py-1 text-[11px] font-bold whitespace-nowrap hidden">Batal</button>
-                <button type="button" onclick="applyActiveKKTPToAll()" class="t-btn-soft px-2 py-1 text-[11px] font-bold whitespace-nowrap" title="Terapkan KKTP ini ke seluruh mata pelajaran">Terapkan Semua</button>
+                <span class="text-xs font-bold t-text-muted">KKTP:</span>
+                <b id="mapel-kktp-display" class="text-xs font-extrabold t-text-main tabular-nums">75</b>
+                <span class="text-[10px] t-text-muted">(atur di Pengaturan)</span>
               </div>
             </div>
           </div>
@@ -518,31 +515,23 @@
 
               <div id="gen-subject-chips" class="flex flex-wrap gap-1.5"></div>
 
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
                 <div>
-                  <label class="block text-[11px] font-bold t-text-muted mb-1">Jumlah TP/UH</label>
-                  <input id="gen-tp-count" type="number" min="1" max="10" value="4" onchange="onGenParamChange()" class="t-input w-full px-2.5 py-1.5 text-xs font-bold text-center" />
-                </div>
-                <div>
-                  <label class="block text-[11px] font-bold t-text-muted mb-1">KKTP</label>
-                  <input id="gen-kktp" type="number" min="1" max="100" value="75" onchange="onGenKktpChange()" class="t-input w-full px-2.5 py-1.5 text-xs font-bold text-center" />
-                </div>
-                <div>
-                  <label class="block text-[11px] font-bold t-text-muted mb-1">NR Tertinggi</label>
-                  <input id="gen-max-nr" type="number" min="10" max="100" value="94" onchange="onGenParamChange()" class="t-input w-full px-2.5 py-1.5 text-xs font-bold text-center" />
+                  <label class="block text-[11px] font-bold t-text-muted mb-1">Jumlah TP/UH (dari Input Nilai)</label>
+                  <div id="gen-tp-display" class="t-input w-full px-2.5 py-1.5 text-xs font-bold text-center t-text-main">4</div>
                 </div>
                 <div>
                   <label class="block text-[11px] font-bold t-text-muted mb-1">NR Terendah</label>
-                  <input id="gen-min-nr" type="number" min="1" max="100" value="76" onchange="onGenParamChange()" class="t-input w-full px-2.5 py-1.5 text-xs font-bold text-center" />
+                  <div class="t-input w-full px-2.5 py-1.5 text-xs font-bold text-center t-text-muted">= KKTP tiap mapel</div>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-bold t-text-muted mb-1">NR Tertinggi</label>
-                  <input id="gen-max-nr" type="number" min="80" max="100" value="94" onchange="onGenParamChange()" class="t-input w-full px-2.5 py-1.5 text-xs font-bold text-center" />
+                  <label class="block text-[11px] font-bold t-text-muted mb-1">NR Tertinggi (semua)</label>
+                  <input id="gen-max-nr-all" type="number" min="10" max="100" value="94" onchange="applyGenMaxNrAll(this.value)" class="t-input w-full px-2.5 py-1.5 text-xs font-bold text-center" />
                 </div>
-                <div>
-                  <label class="block text-[11px] font-bold t-text-muted mb-1">NR Terendah</label>
-                  <input id="gen-min-nr" type="number" min="50" max="95" value="76" onchange="onGenParamChange()" class="t-input w-full px-2.5 py-1.5 text-xs font-bold text-center" />
-                </div>
+              </div>
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-bold t-text-muted">NR Tertinggi per mapel terpilih</div>
+                <div id="gen-subject-nr-list" class="divide-y t-border border t-border rounded-xl text-xs"></div>
               </div>
 
               <label class="flex items-center gap-2 text-xs font-semibold t-text-main cursor-pointer">
@@ -1354,7 +1343,6 @@
     }
     function setActiveRombel(id) {
       if (!getRombelById(id)) return;
-      resetMapelKKTPEdit();
       state.activeRombelId = id;
       genState.preview = null;
       saveState();
@@ -1426,47 +1414,6 @@
     // =========================================================
     // KKTP — menu Edit & Simpan (tidak lagi tersimpan otomatis)
     // =========================================================
-    function setKKTPButtons(editing) {
-      document.getElementById('btn-kktp-mapel-edit').classList.toggle('hidden', editing);
-      document.getElementById('btn-kktp-mapel-save').classList.toggle('hidden', !editing);
-      document.getElementById('btn-kktp-mapel-cancel').classList.toggle('hidden', !editing);
-    }
-    function resetMapelKKTPEdit() {
-      const inp = document.getElementById('mapel-kktp-input');
-      if (!inp) return;
-      inp.disabled = true;
-      inp.value = getSubjectKKTP(state.activeSubjectId);
-      setKKTPButtons(false);
-    }
-    function toggleMapelKKTPEdit(startEdit, save) {
-      const inp = document.getElementById('mapel-kktp-input');
-      const sub = getSubjectById(state.activeSubjectId);
-      if (startEdit) {
-        inp.dataset.orig = String(getSubjectKKTP(sub.id));
-        inp.disabled = false;
-        setKKTPButtons(true);
-        inp.focus();
-        inp.select();
-        return;
-      }
-      if (save) {
-        const parsed = Number(inp.value);
-        if (inp.value === '' || isNaN(parsed) || parsed < 1 || parsed > 100) {
-          showToast('KKTP harus berupa angka 1 sampai 100.', 'error');
-          inp.focus();
-          return;
-        }
-        sub.kktp = Math.round(parsed);
-        genState.kktpTouched = false;
-        saveState();
-        showToast(`KKTP ${sub.name} disimpan: ${sub.kktp}.`);
-      } else {
-        inp.value = inp.dataset.orig || getSubjectKKTP(sub.id);
-      }
-      inp.disabled = true;
-      setKKTPButtons(false);
-      renderTabMapel();
-    }
     function renderKKTPSettingsList() {
       const box = document.getElementById('settings-subject-list');
       if (!box) return;
@@ -1802,7 +1749,6 @@
     // TAB 1: INPUT NILAI MAPEL
     // =========================================================
     function selectSubject(subId) {
-      resetMapelKKTPEdit();
       state.activeSubjectId = subId;
       saveState();
       renderTabMapel();
@@ -1841,17 +1787,6 @@
       showToast(`KKTP ${sub.name} diperbarui menjadi ${sub.kktp}.`);
     }
 
-    function applyActiveKKTPToAll() {
-      const inputEl = document.getElementById('mapel-kktp-input');
-      const parsed = Number(inputEl ? inputEl.value : getSubjectKKTP(state.activeSubjectId));
-      const kktpVal = isNaN(parsed) ? 75 : Math.max(1, Math.min(100, Math.round(parsed)));
-      state.subjects.forEach(s => { s.kktp = kktpVal; });
-      genState.kktpTouched = false;
-      saveState();
-      renderTabMapel();
-      showToast(`KKTP seluruh mata pelajaran (${state.subjects.length} mapel) diatur menjadi ${kktpVal}.`);
-    }
-
     function renderSubjectPills() {
       document.getElementById('subject-pills').innerHTML = state.subjects.map(sub => {
         const active = sub.id === state.activeSubjectId;
@@ -1876,7 +1811,7 @@
       }
 
       document.getElementById('mapel-uh-select').value = state.settings.uhVisibleCount;
-      if (document.getElementById('mapel-kktp-input').disabled) document.getElementById('mapel-kktp-input').value = getSubjectKKTP(state.activeSubjectId);
+      document.getElementById('mapel-kktp-display').textContent = getSubjectKKTP(state.activeSubjectId);
 
       const sum = calcSubjectSummary(state.activeSubjectId);
       renderMapelKPIs(sum);
@@ -2102,10 +2037,6 @@
 
     function renderTabGenerator() {
       initGenStateIfNeeded();
-      if (!genState.kktpTouched) {
-        const kktpInput = document.getElementById('gen-kktp');
-        if (kktpInput) kktpInput.value = getSubjectKKTP(state.activeSubjectId);
-      }
       document.getElementById('gen-rank-title').textContent = `2. Urutan Ranking Target (1 s.d. ${getActiveStudents().length})`;
 
       document.getElementById('gen-subject-chips').innerHTML = state.subjects.map(sub => {
@@ -2113,8 +2044,43 @@
         return `<button onclick="toggleGenSubject('${sub.id}')" class="px-2.5 py-1.5 text-[11px] font-bold transition ${sel ? 't-btn-primary' : 't-btn-neutral opacity-70'}">${sel ? '✓ ' : ''}${esc(sub.name)}</button>`;
       }).join('');
 
+      document.getElementById('gen-tp-display').textContent = state.settings.uhVisibleCount;
+      renderGenSubjectNrList();
       renderGenRankList();
       if (genState.preview) renderGenPreview();
+    }
+
+    function genMaxFor(sid) {
+      const v = genState.maxNrBySubject && genState.maxNrBySubject[sid];
+      return Number.isFinite(v) ? v : 94;
+    }
+    function renderGenSubjectNrList() {
+      const box = document.getElementById('gen-subject-nr-list');
+      if (!box) return;
+      const ids = genState.selectedSubjectIds;
+      if (!ids.length) { box.innerHTML = '<div class="px-3 py-3 t-text-muted text-center">Pilih mapel untuk mengatur NR Tertinggi.</div>'; return; }
+      box.innerHTML = state.subjects.filter(sub => ids.includes(sub.id)).map(sub => {
+        const kktp = getSubjectKKTP(sub.id);
+        return `<div class="px-3 py-2 flex items-center justify-between gap-3">
+          <span class="font-bold t-text-main truncate flex-1">${esc(sub.name)}</span>
+          <span class="text-[11px] t-text-muted whitespace-nowrap">NR Terendah = KKTP ${kktp}</span>
+          <input type="number" min="${Math.min(100, kktp + 1)}" max="100" value="${genMaxFor(sub.id)}" onchange="setGenMaxNr('${sub.id}', this.value)" class="t-input w-20 px-2 py-1 text-xs font-bold text-center" />
+        </div>`;
+      }).join('');
+    }
+    function setGenMaxNr(sid, val) {
+      const lo = Math.min(99, getSubjectKKTP(sid)) + 1;
+      let v = Math.round(Number(val));
+      if (!Number.isFinite(v)) v = 94;
+      v = Math.max(lo, Math.min(100, v));
+      if (!genState.maxNrBySubject) genState.maxNrBySubject = {};
+      genState.maxNrBySubject[sid] = v;
+      genState.preview = null;
+      renderGenSubjectNrList();
+      renderGenRankList();
+    }
+    function applyGenMaxNrAll(val) {
+      genState.selectedSubjectIds.forEach(sid => setGenMaxNr(sid, val));
     }
 
     function toggleGenSubject(id) {
@@ -2134,16 +2100,6 @@
     function onGenParamChange() {
       genState.preview = null;
       renderGenRankList();
-    }
-
-    function onGenKktpChange() {
-      genState.kktpTouched = true;
-      const el = document.getElementById('gen-kktp');
-      if (el) {
-        const parsed = Number(el.value);
-        el.value = isNaN(parsed) ? 75 : Math.max(1, Math.min(100, Math.round(parsed)));
-      }
-      onGenParamChange();
     }
 
     function setGenRanksFromLeger() {
@@ -2204,8 +2160,9 @@
 
     function renderGenRankList() {
       const N = getActiveStudents().length;
-      const maxNr = Number(document.getElementById('gen-max-nr').value) || 94;
-      const minNr = Number(document.getElementById('gen-min-nr').value) || 76;
+      const selIds = genState.selectedSubjectIds.length ? genState.selectedSubjectIds : state.subjects.map(x => x.id);
+      const maxNr = selIds.reduce((acc, sid) => acc + genMaxFor(sid), 0) / selIds.length;
+      const minNr = selIds.reduce((acc, sid) => acc + getSubjectKKTP(sid), 0) / selIds.length;
       const ordered = [...getActiveStudents()].sort((a, b) => (genState.rankMap[a.id] || 999) - (genState.rankMap[b.id] || 999));
 
       document.getElementById('gen-rank-tbody').innerHTML = ordered.map((st, idx) => {
@@ -2314,27 +2271,24 @@
 
       const N = getActiveStudents().length;
       const M = subIds.length;
-      const tpCount = Math.max(1, Math.min(10, Number(document.getElementById('gen-tp-count').value) || 4));
-      const kktp = Math.max(1, Math.min(100, Number(document.getElementById('gen-kktp').value) || 75));
+      const tpCount = Math.max(1, Math.min(10, Number(state.settings.uhVisibleCount) || 4));
       const enforceKktp = document.getElementById('gen-enforce-kktp').checked;
       const precisionMode = document.getElementById('gen-precision-mode').value || 'strict';
-      let maxNr = Math.max(10, Math.min(100, Number(document.getElementById('gen-max-nr').value) || 94));
-      let minNr = Math.max(1, Math.min(maxNr - 1, Number(document.getElementById('gen-min-nr').value) || 76));
-      if (enforceKktp && minNr < kktp) minNr = kktp;
-      if (maxNr <= minNr) maxNr = Math.min(100, minNr + 1);
-      const minAllowed = enforceKktp ? kktp : Math.max(50, minNr - 4);
-      const maxAllowed = 100;
+      const minArr = subIds.map(sid => Math.min(99, getSubjectKKTP(sid)));
+      const maxArr = subIds.map((sid, i) => Math.max(minArr[i] + 1, Math.min(100, genMaxFor(sid))));
       const varMode = document.getElementById('gen-variation').value;
       const compSpread = varMode === 'precision' ? 2 : (varMode === 'dynamic' ? 4 : 3);
       const orderedStudents = [...getActiveStudents()].sort((a, b) => genState.rankMap[a.id] - genState.rankMap[b.id]);
 
       // 1. Build distinct integer NR curves per subject
       const exponents = [1.0, 0.85, 1.18, 0.92, 1.12, 0.78, 1.25, 0.96, 1.08, 0.82];
-      const span = Math.max(1, maxNr - minNr);
-      const maxShift = Math.min(3, Math.floor(span / 5));
       const nrMatrix = [];
 
       for (let m = 0; m < M; m++) {
+        const maxNr = maxArr[m];
+        const minNr = minArr[m];
+        const span = Math.max(1, maxNr - minNr);
+        const maxShift = Math.min(3, Math.floor(span / 5));
         const exp = exponents[(m + (reroll ? Math.floor(Math.random() * 5) : 0)) % exponents.length];
         const topShift = maxShift > 0 ? ((m + (reroll ? Math.floor(Math.random() * 3) : 0)) % (maxShift + 1)) : 0;
         const botShift = maxShift > 0 ? (((m * 2 + 1) + (reroll ? Math.floor(Math.random() * 3) : 0)) % (maxShift + 1)) : 0;
@@ -2376,7 +2330,7 @@
             let fixed = false;
             for (let m = 0; m < M; m++) {
               const cand = nrMatrix[m][i] - 1;
-              if (cand >= minNr && (precisionMode !== 'strict' || i === N - 1 || cand >= nrMatrix[m][i + 1])) {
+              if (cand >= minArr[m] && (precisionMode !== 'strict' || i === N - 1 || cand >= nrMatrix[m][i + 1])) {
                 nrMatrix[m][i] = cand;
                 fixed = true;
                 changed = true;
@@ -2386,7 +2340,7 @@
             if (!fixed) {
               for (let m = 0; m < M; m++) {
                 const cand = nrMatrix[m][i - 1] + 1;
-                if (cand <= maxNr && (precisionMode !== 'strict' || i - 1 === 0 || cand <= nrMatrix[m][i - 2])) {
+                if (cand <= maxArr[m] && (precisionMode !== 'strict' || i - 1 === 0 || cand <= nrMatrix[m][i - 2])) {
                   nrMatrix[m][i - 1] = cand;
                   fixed = true;
                   changed = true;
@@ -2434,8 +2388,8 @@
             targetRaws[idx],
             precisionMode === 'strict' ? prevActualRaw : null,
             tpCount,
-            minAllowed,
-            maxAllowed,
+            enforceKktp ? minArr[m] : Math.max(50, minArr[m] - 4),
+            100,
             compSpread
           );
           prevActualRaw = solved.nrRaw;
@@ -2505,7 +2459,6 @@
       genState.preview = {
         subjectIds: subIds,
         tpCount,
-        kktp,
         rows: previewRows,
         gradesBySub,
         eraporTpBySub,
@@ -2534,6 +2487,12 @@
     function applyGeneratedGrades() {
       const p = genState.preview;
       if (!p) return;
+      if (p.tpCount !== state.settings.uhVisibleCount) {
+        genState.preview = null;
+        showToast('Jumlah TP/UH di Input Nilai sudah berubah. Klik Pratinjau ulang.', 'error');
+        renderTabGenerator();
+        return;
+      }
 
       genState.undoSnapshot = {
         grades: JSON.parse(JSON.stringify(state.grades)),
@@ -2543,7 +2502,6 @@
 
       p.subjectIds.forEach(sid => {
         const sub = getSubjectById(sid);
-        sub.kktp = p.kktp;
         state.grades[sid] = JSON.parse(JSON.stringify(p.gradesBySub[sid]));
 
         if (!state.erapor[sid]) state.erapor[sid] = { tps: [], studentTp: {} };
@@ -2558,7 +2516,6 @@
         state.erapor[sid].studentTp = JSON.parse(JSON.stringify(p.eraporTpBySub[sid]));
       });
 
-      state.settings.uhVisibleCount = p.tpCount;
       if (p.subjectIds.length && !p.subjectIds.includes(state.activeSubjectId)) {
         state.activeSubjectId = p.subjectIds[0];
       }
